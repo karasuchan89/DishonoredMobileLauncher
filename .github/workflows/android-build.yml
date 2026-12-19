@@ -20,16 +20,28 @@ jobs:
           unzip -q "$ARCHIVE" -d extracted
           cp -R extracted/. .
 
-      - name: Fix Java and Kotlin compatibility
+      - name: Fix JVM settings
         run: |
-          sed -i '/android {/a\
-              compileOptions {\
-                  sourceCompatibility JavaVersion.VERSION_17\
-                  targetCompatibility JavaVersion.VERSION_17\
-              }\
-              kotlinOptions {\
-                  jvmTarget = "17"\
-              }' app/build.gradle.kts
+          python3 - <<'PY'
+          from pathlib import Path
+
+          p = Path("app/build.gradle.kts")
+          s = p.read_text()
+
+          block = """android {
+              compileOptions {
+                  sourceCompatibility = JavaVersion.VERSION_17
+                  targetCompatibility = JavaVersion.VERSION_17
+              }
+              kotlinOptions {
+                  jvmTarget = "17"
+              }"""
+
+          if "compileOptions" not in s:
+              s = s.replace("android {", block, 1)
+
+          p.write_text(s)
+          PY
 
       - name: Set up Java
         uses: actions/setup-java@v4
