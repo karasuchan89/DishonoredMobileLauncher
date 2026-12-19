@@ -13,16 +13,23 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Prepare project
+      - name: Extract project
         run: |
           mkdir extracted
           ARCHIVE=$(find . -maxdepth 1 -name '*.zip' | head -n 1)
-          if [ -z "$ARCHIVE" ]; then
-            echo "Project ZIP not found"
-            exit 1
-          fi
           unzip -q "$ARCHIVE" -d extracted
           cp -R extracted/. .
+
+      - name: Fix Java and Kotlin compatibility
+        run: |
+          sed -i '/android {/a\
+              compileOptions {\
+                  sourceCompatibility JavaVersion.VERSION_17\
+                  targetCompatibility JavaVersion.VERSION_17\
+              }\
+              kotlinOptions {\
+                  jvmTarget = "17"\
+              }' app/build.gradle.kts
 
       - name: Set up Java
         uses: actions/setup-java@v4
